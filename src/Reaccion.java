@@ -6,9 +6,17 @@ import java.util.Map;
 
 /** Balances a molecular equation by conserving each element on the specified sides. */
 public final class Reaccion {
+    public enum Motor { MATRIXOPS, BIGINTEGER }
+
     private final String resultado;
+    private final Motor motorUtilizado;
 
     public Reaccion(String entrada) {
+        this(entrada, Motor.MATRIXOPS);
+    }
+
+    public Reaccion(String entrada, Motor motor) {
+        java.util.Objects.requireNonNull(motor, "motor");
         String[] lados = entrada.replaceAll("\\s+", "").split("->|=", -1);
         if (lados.length != 2) throw new IllegalArgumentException("Usa un solo signo = o ->.");
         String[] izquierda = lados[0].split("\\+", -1);
@@ -32,7 +40,14 @@ public final class Reaccion {
                 }
             }
         }
-        BigInteger[] coef = resolver(filas.values().toArray(new BigInteger[0][]), total);
+        BigInteger[][] matriz = filas.values().toArray(new BigInteger[0][]);
+        BigInteger[] coef = motor == Motor.MATRIXOPS ? BalanceoChembal.intentar(matriz, total) : null;
+        if (coef == null) {
+            coef = resolverExacto(matriz, total);
+            motorUtilizado = Motor.BIGINTEGER;
+        } else {
+            motorUtilizado = Motor.MATRIXOPS;
+        }
         StringBuilder texto = new StringBuilder();
         for (int i = 0; i < total; i++) {
             if (i == izquierda.length) texto.append(" = ");
@@ -44,9 +59,10 @@ public final class Reaccion {
     }
 
     public String getReaccionBalanceada() { return resultado; }
+    Motor getMotorUtilizado() { return motorUtilizado; }
 
     // Fraction-free row elimination. A unique ratio has exactly one free column.
-    private static BigInteger[] resolver(BigInteger[][] a, int n) {
+    private static BigInteger[] resolverExacto(BigInteger[][] a, int n) {
         int rango = 0;
         List<Integer> pivotes = new ArrayList<>();
         List<Integer> libres = new ArrayList<>();

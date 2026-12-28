@@ -18,7 +18,7 @@ public class BalanceadorControlador extends BalanceadorVista{
 		balancear.addActionListener(new ActionListener(){
 			public void actionPerformed (ActionEvent ae){
 				try{
-					Reaccion r= new Reaccion (campo.getText());
+					Reaccion r = new Reaccion(campo.getText(), MyChemistry.motorSeleccionado());
 					resultado.setText(r.getReaccionBalanceada());
 				}
 				catch(IllegalArgumentException e){

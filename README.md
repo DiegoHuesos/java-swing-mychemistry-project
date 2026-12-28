@@ -36,6 +36,16 @@ jar cfe build/MyChemistry.jar MyChemistry -C build/classes . -C resources . -C .
 java -jar build/MyChemistry.jar
 ```
 
+### Choose the equation solver
+
+I use the original chembal `MatrixOps` solver by default. To choose a solver for the whole Swing session, pass one flag **after the JAR name**. Close and relaunch the app to switch.
+
+| Launch command | What happens when I click **Balancear** |
+| --- | --- |
+| `java -jar build/MyChemistry.jar` | Tries MatrixOps first and uses exact integer elimination when needed. |
+| `java -jar build/MyChemistry.jar --solver=matrixops` | Explicitly selects the same default behavior. |
+| `java -jar build/MyChemistry.jar --solver=biginteger` | Uses exact integer elimination for every equation. |
+
 ## Project structure
 
 | Location | What lives there |
@@ -59,7 +69,10 @@ flowchart TD
     Catalog --> Element["Elemento records"]
     Balance --> Reaction["Reaccion"]
     Reaction --> Parser["Formula · atom counts"]
-    Reaction --> Solver["resolver · integer coefficients"]
+    Parser -->|matrixops| Adapter["BalanceoChembal"]
+    Adapter --> Solver["MatrixOps · chembal"]
+    Adapter -->|exact fallback| Exact["BigInteger elimination"]
+    Parser -->|biginteger| Exact
     About --> Docs["Documentos · PDF viewer"]
     Menu -->|Ayuda| Docs
 ```
@@ -78,17 +91,31 @@ I chose a `LinkedHashMap<Integer, Elemento>` so I could look up an element by at
 
 **2018 course project.** I wrote the code that parsed the reaction into compounds, counted atoms and built the matrix. To solve that matrix, I called `MatrixOps.solveDependentSystem(matriz)` from Berkeley Churchill’s **chembal** library. I then used the returned coefficients to format the balanced equation for the Swing window. In my course report I referred to the University of Berkeley. The library’s source credits Berkeley Churchill as its author. [Original project report](docs/informe.pdf) · [Churchill’s Chemical Equation Balancer](https://www.berkeleychurchill.com/software/chembal.php)
 
-**Current implementation.** I later replaced the chembal call with an integer solver built on Java’s `BigInteger`. I put the balancing logic in [Reaccion](src/Reaccion.java). The controller passes in the equation and calls `getReaccionBalanceada()` for the result. That keeps parsing and arithmetic out of the Swing event handler.
+**Current implementation.** I kept the original [MatrixOps](src/MatrixOps.java) solver and paired it with the corrected formula reader in [Reaccion](src/Reaccion.java). The Swing controller still calls `getReaccionBalanceada()`. I include chembal’s copyright notice in the source and its [GPL license](resources/licenses/chembal-GPL-3.0.txt) in the JAR.
 
 1. **Count atoms.** I use a private nested `Formula` class to build a map from each symbol to its atom count. I add repeated symbols, so `C2H5OH` has six hydrogen atoms. I parse parenthesized groups recursively, so the final `2` in `Ca(OH)2` applies to both oxygen and hydrogen.
 2. **Build the conservation matrix.** I keep the compounds in input order and give each one a column in a `BigInteger[][]`. Each element gets a row. For `Fe + O2 = Fe2O3`, I get `[1, 0, -2]` for iron and `[0, 2, -3]` for oxygen. I use negative counts for products so a row sums to zero when that element balances.
-3. **Reduce to whole numbers.** I use integer row elimination to find a positive ratio with one free coefficient, then divide out the common factor. For the iron example, I get `[4, 3, 2]`, giving four iron atoms and six oxygen atoms on each side. I use `BigInteger` to keep the arithmetic exact.
+3. **Solve and verify.** In [BalanceoChembal](src/BalanceoChembal.java), I take the first reactant as a reference and look for element counts that determine one more coefficient at a time. For the iron example, iron fixes the amount of `Fe2O3`, then oxygen fixes the amount of `O2`. I pass those rows to `MatrixOps.solveDependentSystem`, put the answer back in input order and reduce it to the smallest positive integers. I verify every element with `BigInteger` before displaying `4Fe + 3O2 = 2Fe2O3`.
+4. **Handle the remaining cases.** If I cannot establish a unique ratio this way, or chembal’s floating-point arithmetic and integer output cannot give a verified answer, I use exact integer elimination on the full matrix. This preserves support for large coefficients and reports impossible or ambiguous inputs.
+
+I compared the corrected reader with chembal against the exact solver on 20 inputs. They agreed on 11 molecular equations, rejected the same eight inputs, and both balanced the fictitious symbol in `Xx2 = Xx`. The reader checks formula syntax without looking up element symbols in the catalog.
 
 The input accepts `=` or `->` between sides. Ionic charges, phase labels and hydrate dots are outside the supported format.
 
+#### Coefficient limits
+
+The original MatrixOps library calculates with `double` and returns Java `int` coefficients. Its largest positive output is **2,147,483,647**. My adapter switches to exact arithmetic earlier when the product of the selected rows’ absolute sums exceeds **1,073,741,823** (2³⁰ − 1). This bound covers intermediate values, so even an equation with small final coefficients can trigger the fallback. The BigInteger solver supports coefficients beyond both 32-bit and 64-bit integers. Available memory, runtime and Java’s supported `BigInteger` range still bound the calculation.
+
+I included two synthetic equations to show why the fallback matters. I ran the original library directly on the full matrix as well as through the app.
+
+| Input | Original MatrixOps alone | MyChemistry in either mode |
+| --- | --- | --- |
+| `H2147483648 = H` | Returns 2,147,483,647 on the right, one atom short. | `H2147483648 = 2147483648H` |
+| `H10001O10000 + HO = H10002O10001` | Treats two nearly proportional rows as dependent and reports two free coefficients. | Finds the unique ratio `1 : 1 : 1`. |
+
 ## Verify the build
 
-After building the JAR, run the regression checks from the repository root. I use these checks to verify all 118 atomic numbers, exercise the search filters, check valid and invalid equations, and confirm the JAR includes the required resources.
+After building the JAR, run the regression checks from the repository root. In [ChemistryTest](tests/ChemistryTest.java), I run the same 20 comparison inputs and both numerical edge cases in each mode. I check the coefficients, the solver that produced each answer and the diagnostics for rejected inputs. I also test the original library directly on the two edge cases, the adapter boundary, a coefficient larger than a Java `long`, the launch options, the element catalog and the packaged resources.
 
 ```powershell
 New-Item -ItemType Directory -Force build/tests | Out-Null
