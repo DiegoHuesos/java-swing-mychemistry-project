@@ -76,7 +76,9 @@ I chose a `LinkedHashMap<Integer, Elemento>` so I could look up an element by at
 
 ### Equation balancing
 
-I put the balancing logic in [Reaccion](src/Reaccion.java). The controller passes in the equation and calls `getReaccionBalanceada()` for the result. That keeps parsing and arithmetic out of the Swing event handler.
+**2018 course project.** I wrote the code that parsed the reaction into compounds, counted atoms and built the matrix. To solve that matrix, I called `MatrixOps.solveDependentSystem(matriz)` from Berkeley Churchill’s **chembal** library. I then used the returned coefficients to format the balanced equation for the Swing window. In my course report I referred to the University of Berkeley. The library’s source credits Berkeley Churchill as its author. [Original project report](docs/informe.pdf) · [Churchill’s Chemical Equation Balancer](https://www.berkeleychurchill.com/software/chembal.php)
+
+**Current implementation.** I later replaced the chembal call with an integer solver built on Java’s `BigInteger`. I put the balancing logic in [Reaccion](src/Reaccion.java). The controller passes in the equation and calls `getReaccionBalanceada()` for the result. That keeps parsing and arithmetic out of the Swing event handler.
 
 1. **Count atoms.** I use a private nested `Formula` class to build a map from each symbol to its atom count. I add repeated symbols, so `C2H5OH` has six hydrogen atoms. I parse parenthesized groups recursively, so the final `2` in `Ca(OH)2` applies to both oxygen and hydrogen.
 2. **Build the conservation matrix.** I keep the compounds in input order and give each one a column in a `BigInteger[][]`. Each element gets a row. For `Fe + O2 = Fe2O3`, I get `[1, 0, -2]` for iron and `[0, 2, -3]` for oxygen. I use negative counts for products so a row sums to zero when that element balances.
@@ -98,5 +100,5 @@ On macOS or Linux, create the directory with `mkdir -p build/tests` and use `:` 
 
 ## Original course materials
 
-- I wrote the [user manual](docs/manual.pdf) and [project report](docs/informe.pdf) in Spanish for my 2018 submission. In that version, I used Berkeley Churchill’s **chembal** matrix routines. I later replaced them with the `BigInteger` implementation described above.
+- I wrote the [user manual](docs/manual.pdf) and [project report](docs/informe.pdf) in Spanish for my 2018 submission.
 - [Original image credits](resources/Images/ImagesReferences.rtf) and [companion Java coursework repository](https://github.com/DiegoHuesos/java-fundamentals-oop-algorithms).
