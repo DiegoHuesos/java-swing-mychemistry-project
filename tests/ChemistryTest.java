@@ -93,7 +93,9 @@ public class ChemistryTest {
         balance("C2H5OH+O2=CO2+H2O", "C2H5OH + 3O2 = 2CO2 + 3H2O");
         balance("Ca(OH)2 + HCl = CaCl2 + H2O", "Ca(OH)2 + 2HCl = CaCl2 + 2H2O");
         balance("C12H22O11+O2=CO2+H2O", "C12H22O11 + 12O2 = 12CO2 + 11H2O");
-        balance("Xx2=Xx", "Xx2 = 2Xx");
+        reject("Xx2 = Xx", "«Xx» no es un símbolo químico reconocido.");
+        reject("Cl2 = Cl(Xx)2", "«Xx» no es un símbolo químico reconocido.");
+        balance("Cl2 = Cl", "Cl2 = 2Cl");
         balance("H2147483648=H", "H2147483648 = 2147483648H", Reaccion.Motor.BIGINTEGER);
         balance("H10001O10000+HO=H10002O10001", "H10001O10000 + HO = H10002O10001", Reaccion.Motor.BIGINTEGER);
         // The adapter uses the row sum k + 1 for the synthetic equation Hk = H.

@@ -137,6 +137,9 @@ public final class Reaccion {
                     int inicio = pos - 1;
                     if (pos < texto.length() && texto.charAt(pos) >= 'a' && texto.charAt(pos) <= 'z') pos++;
                     String simbolo = texto.substring(inicio, pos);
+                    if (!BuscadorElementos.esSimboloQuimico(simbolo)) {
+                        throw new IllegalArgumentException("«" + simbolo + "» no es un símbolo químico reconocido.");
+                    }
                     atomos.merge(simbolo, numero(), BigInteger::add);
                 }
             }

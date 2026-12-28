@@ -1,6 +1,6 @@
 # MyChemistry
 
-I built MyChemistry in 2018 for my final project in *Algoritmos y Programas I* at ITAM. I used Java Swing to bring two chemistry tools into one Spanish-language desktop app. One lets me look up elements in the periodic table, and the other balances molecular equations. I package the data, images and guides in the same JAR so the app runs offline.
+I built MyChemistry in 2018 for my final project in *Algoritmos y Programas I* at ITAM. I used Java Swing to bring two chemistry tools into one Spanish-language desktop app. One lets me look up elements in the periodic table, and the other balances molecular equations.
 
 ![MyChemistry main menu with the Buscar elemento and Balancear reaccion buttons](screenshots/main-menu.png)
 
@@ -12,6 +12,8 @@ Choose **Buscar elemento** to explore the periodic table or **Balancear reaccion
 | Search the 118 entries by name, symbol, atomic number, oxidation state, period, group, discoverer or year. The values come from the original course dataset. | Enter `Fe + O2 = Fe2O3` and click **Balancear** to get `4Fe + 3O2 = 2Fe2O3`. **Borrar** clears the form for the next equation. |
 
 ## Build and run
+
+A **JAR (Java Archive)** bundles compiled Java classes and resources in one file. I made this JAR executable by naming `MyChemistry` as the main class in its manifest. Running `java -jar build/MyChemistry.jar` calls the same `MyChemistry.main` method I run from my IDE. I chose this format so I can share one file that includes the element catalog, images and PDF guides and runs offline from any folder. Running the class directly also works when the compiled classes and resources are on the classpath.
 
 I tested MyChemistry on Windows with JDK 8. To run it locally, use a graphical desktop and put `java`, `javac` and `jar` on your path. The help buttons open PDFs in your default viewer.
 
@@ -83,7 +85,7 @@ For example, I wired **Buscar elemento** in [IndexControlador](src/IndexControla
 
 ### Element search
 
-I keep the catalog logic in [BuscadorElementos](src/BuscadorElementos.java). When the search window opens, I pair each row of element data with the matching line in the discoverer file to create an [Elemento](src/Elemento.java). I keep its atomic number, symbol and discovery year in private fields and use an `ArrayList<Integer>` for oxidation states because an element can have several.
+I keep the catalog logic in [BuscadorElementos](src/BuscadorElementos.java). On first use, I pair each row of element data with the matching line in the discoverer file to create an [Elemento](src/Elemento.java). The search window and formula reader use the same catalog. I keep the atomic number, symbol and discovery year in private fields and use an `ArrayList<Integer>` for oxidation states because an element can have several.
 
 I chose a `LinkedHashMap<Integer, Elemento>` so I could look up an element by atomic number and still display group results in the order of the original dataset. Searching for `8` retrieves oxygen directly. For a name or symbol, I scan for the first match. I trim names and normalize accents and case so `hidrógeno` matches `Hidrogeno`. For group, period and oxidation state, I return every matching symbol.
 
@@ -98,7 +100,7 @@ I chose a `LinkedHashMap<Integer, Elemento>` so I could look up an element by at
 3. **Solve and verify.** In [BalanceoChembal](src/BalanceoChembal.java), I take the first reactant as a reference and look for element counts that determine one more coefficient at a time. For the iron example, iron fixes the amount of `Fe2O3`, then oxygen fixes the amount of `O2`. I pass those rows to `MatrixOps.solveDependentSystem`, put the answer back in input order and reduce it to the smallest positive integers. I verify every element with `BigInteger` before displaying `4Fe + 3O2 = 2Fe2O3`.
 4. **Handle the remaining cases.** If I cannot establish a unique ratio this way, or chembal’s floating-point arithmetic and integer output cannot give a verified answer, I use exact integer elimination on the full matrix. This preserves support for large coefficients and reports impossible or ambiguous inputs.
 
-I compared the corrected reader with chembal against the exact solver on 20 inputs. They agreed on 11 molecular equations, rejected the same eight inputs, and both balanced the fictitious symbol in `Xx2 = Xx`. The reader checks formula syntax without looking up element symbols in the catalog.
+While reading each formula, I check every symbol against the 118 elements in the packaged catalog. I preserve capitalization because `Co` is cobalt and `CO` contains carbon and oxygen. Entering `Xx2 = Xx` shows `«Xx» no es un símbolo químico reconocido.` before either solver runs. I use `Cl2 = Cl` to test the 1-to-2 ratio in both modes. Both return `Cl2 = 2Cl`.
 
 The input accepts `=` or `->` between sides. Ionic charges, phase labels and hydrate dots are outside the supported format.
 

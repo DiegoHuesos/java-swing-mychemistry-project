@@ -5,14 +5,23 @@ import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Scanner;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 public class BuscadorElementos {
     private static final String SIN_RESULTADO = "No se encontró el elemento.";
-    private final Map<Integer, Elemento> elementos = new LinkedHashMap<>();
+    private static final Map<Integer, Elemento> CATALOGO = cargarCatalogo();
+    private static final Set<String> SIMBOLOS = CATALOGO.values().stream()
+            .map(Elemento::getSimbolo).collect(Collectors.toSet());
+    private final Map<Integer, Elemento> elementos = new LinkedHashMap<>(CATALOGO);
 
-    public BuscadorElementos() {
+    static boolean esSimboloQuimico(String simbolo) {
+        return SIMBOLOS.contains(simbolo);
+    }
+
+    private static Map<Integer, Elemento> cargarCatalogo() {
+        Map<Integer, Elemento> elementos = new LinkedHashMap<>();
         try (Scanner datos = lector("ElementosQuimicos1.txt");
              Scanner autores = lector("Descubridores.txt")) {
             while (datos.hasNext()) {
@@ -30,6 +39,7 @@ public class BuscadorElementos {
                 throw new IllegalStateException("El catálogo de elementos está incompleto.");
             }
         }
+        return elementos;
     }
 
     private static Scanner lector(String nombre) {
