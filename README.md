@@ -1,6 +1,6 @@
 # MyChemistry
 
-MyChemistry is a Spanish-language Java Swing desktop app built by Diego Hernández Delgado in 2018 as the final project for *Algoritmos y Programas I* at ITAM. It combines a searchable periodic table with a chemical equation balancer. The application runs offline with its data, images and guides packaged in one JAR.
+I built MyChemistry in 2018 for my final project in *Algoritmos y Programas I* at ITAM. I used Java Swing to bring two chemistry tools into one Spanish-language desktop app. One lets me look up elements in the periodic table, and the other balances molecular equations. I package the data, images and guides in the same JAR so the app runs offline.
 
 ![MyChemistry main menu with the Buscar elemento and Balancear reaccion buttons](screenshots/main-menu.png)
 
@@ -13,7 +13,7 @@ Choose **Buscar elemento** to explore the periodic table or **Balancear reaccion
 
 ## Build and run
 
-Use a JDK with `java`, `javac` and `jar` on your path. The project was tested with JDK 8 on Windows. Swing requires a graphical desktop. The help buttons open PDFs in your system’s default PDF viewer.
+I tested MyChemistry on Windows with JDK 8. To run it locally, use a graphical desktop and put `java`, `javac` and `jar` on your path. The help buttons open PDFs in your default viewer.
 
 ```sh
 git clone https://github.com/DiegoHuesos/java-swing-mychemistry-project.git
@@ -64,27 +64,29 @@ flowchart TD
     Menu -->|Ayuda| Docs
 ```
 
-[MyChemistry.java](src/MyChemistry.java) starts the menu on Swing’s event dispatch thread. Each view extends `JFrame` and lays out controls such as buttons, text fields and labels. Each controller **inherits** its view and attaches `ActionListener` callbacks to those controls. For example, clicking **Buscar elemento** makes [IndexControlador](src/IndexControlador.java) close the menu and open the search window. Clicking **Buscar** there queries the catalog and writes the result into a `JTextArea`. The balance screen instead displays its result in a `JLabel`.
+In [MyChemistry.java](src/MyChemistry.java), I open the menu on Swing’s event dispatch thread. I use a view class for each window and a controller for its button actions. The view extends `JFrame` and lays out the controls. The controller inherits from that view and attaches `ActionListener` callbacks.
+
+For example, I wired **Buscar elemento** in [IndexControlador](src/IndexControlador.java) to close the menu and open the search window. When you click **Buscar**, the controller queries the catalog and shows the answer in a `JTextArea`. On the balance screen, I use a `JLabel` for the resulting equation.
 
 ### Element search
 
-When the search window opens, [BuscadorElementos](src/BuscadorElementos.java) reads one element record and the corresponding discoverer line together. Each [Elemento](src/Elemento.java) **encapsulates** properties such as its atomic number, symbol and discovery year in private fields. An `ArrayList<Integer>` holds its oxidation states because an element can have several.
+I keep the catalog logic in [BuscadorElementos](src/BuscadorElementos.java). When the search window opens, I pair each row of element data with the matching line in the discoverer file to create an [Elemento](src/Elemento.java). I keep its atomic number, symbol and discovery year in private fields and use an `ArrayList<Integer>` for oxidation states because an element can have several.
 
-The catalog **contains** these objects in a `LinkedHashMap<Integer, Elemento>` keyed by atomic number. Searching for `8` retrieves oxygen directly. Name and symbol searches scan for the first match. Names are trimmed and normalized for accents and case, so `hidrógeno` matches `Hidrogeno`. Filters such as group, period or oxidation state can match several records. They return symbols in dataset order, which the map preserves. The controller delegates all these lookups to the catalog.
+I chose a `LinkedHashMap<Integer, Elemento>` so I could look up an element by atomic number and still display group results in the order of the original dataset. Searching for `8` retrieves oxygen directly. For a name or symbol, I scan for the first match. I trim names and normalize accents and case so `hidrógeno` matches `Hidrogeno`. For group, period and oxidation state, I return every matching symbol.
 
 ### Equation balancing
 
-[Reaccion](src/Reaccion.java) takes the equation string and exposes the balanced result through `getReaccionBalanceada()`. The Swing controller can use that method without knowing how formulas are parsed or how the coefficients are calculated.
+I put the balancing logic in [Reaccion](src/Reaccion.java). The controller passes in the equation and calls `getReaccionBalanceada()` for the result. That keeps parsing and arithmetic out of the Swing event handler.
 
-1. **Parse the compounds.** The private nested `Formula` class builds a map from symbol to atom count. It adds repeated symbols (`C2H5OH` has six hydrogen atoms) and recursively expands parentheses (`Ca(OH)2` has two oxygen and two hydrogen atoms).
-2. **Build the conservation matrix.** A list keeps the compounds in the order entered. Each column of a `BigInteger[][]` represents one compound and each row one element. For `Fe + O2 = Fe2O3`, the iron row is `[1, 0, -2]` and the oxygen row is `[0, 2, -3]`. The negative entries put product atoms on the opposite side of the balance.
-3. **Find the smallest whole-number ratio.** Integer row elimination finds coefficients that make both row totals zero. Here the ratio is `[4, 3, 2]`: each side has four iron atoms and six oxygen atoms. The solver requires one free coefficient and a positive solution, then divides out the common factor. `BigInteger` keeps the arithmetic exact throughout.
+1. **Count atoms.** I use a private nested `Formula` class to build a map from each symbol to its atom count. I add repeated symbols, so `C2H5OH` has six hydrogen atoms. I parse parenthesized groups recursively, so the final `2` in `Ca(OH)2` applies to both oxygen and hydrogen.
+2. **Build the conservation matrix.** I keep the compounds in input order and give each one a column in a `BigInteger[][]`. Each element gets a row. For `Fe + O2 = Fe2O3`, I get `[1, 0, -2]` for iron and `[0, 2, -3]` for oxygen. I use negative counts for products so a row sums to zero when that element balances.
+3. **Reduce to whole numbers.** I use integer row elimination to find a positive ratio with one free coefficient, then divide out the common factor. For the iron example, I get `[4, 3, 2]`, giving four iron atoms and six oxygen atoms on each side. I use `BigInteger` to keep the arithmetic exact.
 
 The input accepts `=` or `->` between sides. Ionic charges, phase labels and hydrate dots are outside the supported format.
 
 ## Verify the build
 
-After building the JAR, run the regression checks from the repository root. They cover all 118 atomic numbers, search filters, balanced and invalid equations, and packaged resources.
+After building the JAR, run the regression checks from the repository root. I use these checks to verify all 118 atomic numbers, exercise the search filters, check valid and invalid equations, and confirm the JAR includes the required resources.
 
 ```powershell
 New-Item -ItemType Directory -Force build/tests | Out-Null
@@ -96,5 +98,5 @@ On macOS or Linux, create the directory with `mkdir -p build/tests` and use `:` 
 
 ## Original course materials
 
-- [User manual](docs/manual.pdf) and [project report](docs/informe.pdf), both in Spanish. These documents describe the 2018 submission. The original solver used Berkeley Churchill’s **chembal** matrix routines. The current implementation uses Java’s `BigInteger` and builds entirely with the JDK.
+- I wrote the [user manual](docs/manual.pdf) and [project report](docs/informe.pdf) in Spanish for my 2018 submission. In that version, I used Berkeley Churchill’s **chembal** matrix routines. I later replaced them with the `BigInteger` implementation described above.
 - [Original image credits](resources/Images/ImagesReferences.rtf) and [companion Java coursework repository](https://github.com/DiegoHuesos/java-fundamentals-oop-algorithms).
