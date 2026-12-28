@@ -4,12 +4,18 @@ I built MyChemistry in 2018 for my final project in *Algoritmos y Programas I* a
 
 ![MyChemistry main menu with the Buscar elemento and Balancear reaccion buttons](screenshots/main-menu.png)
 
-Choose **Buscar elemento** to explore the periodic table or **Balancear reaccion** to balance a molecular equation. **Ayuda** opens the user manual.
+Choose **Buscar elemento** to explore the periodic table or **Balancear reaccion** to balance a molecular equation. Click **Ayuda** (Help) on the main menu or either tool screen to open the [user manual (PDF)](docs/manual.pdf).
 
 | Look up an element | Balance an equation |
 | --- | --- |
 | ![Searching for oxygen by atomic number 8](screenshots/element-search.png) | ![Balancing iron and oxygen to form iron oxide](screenshots/equation-balancer.png) |
 | Search the 118 entries by name, symbol, atomic number, oxidation state, period, group, discoverer or year. The values come from the original course dataset. | Enter `Fe + O2 = Fe2O3` and click **Balancear** to get `4Fe + 3O2 = 2Fe2O3`. **Borrar** clears the form for the next equation. |
+
+### Acerca de (About)
+
+From the main menu, click **Acerca de** to see the project details. On that screen, click **Trabajo Escrito** to open my [original course report (PDF)](docs/informe.pdf).
+
+![MyChemistry About screen with the Trabajo Escrito button below the course title](screenshots/about.png)
 
 ## Build and run
 
